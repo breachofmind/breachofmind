@@ -1,0 +1,9 @@
+# Never commit service-account keys / credentials
+*service-account*.json
+*credentials*.json
+*.key.json
+breachofmind-*.json
+.env
+.env.*
+data.csv
+*:Zone.Identifier
