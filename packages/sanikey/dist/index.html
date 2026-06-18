@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mike's Job Search</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12/dist/d3-sankey.min.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px 24px 32px;
+  }
+  header { padding: 28px 8px 8px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; }
+  .subtitle { margin: 0; color: #94a3b8; font-size: 14px; }
+  #chart { width: 100%; padding: 8px 0 24px; }
+  .node rect { cursor: default; stroke: rgba(0,0,0,0.25); shape-rendering: crispEdges; }
+  .node text { fill: #e2e8f0; font-size: 13px; paint-order: stroke; stroke: #0f172a; stroke-width: 3px; }
+  .link { fill: none; stroke-opacity: 0.4; transition: stroke-opacity 0.15s; }
+  .link:hover { stroke-opacity: 0.7; }
+  .link title, .node title { font-size: 12px; }
+  footer { padding: 0 8px; color: #64748b; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>Job Search Funnel</h1>
+  <p class="subtitle">46 applications</p>
+</header>
+<div id="chart"></div>
+<footer>Each application flows from <strong>Submitted</strong> to its furthest stage. Hover a band for counts.</footer>
+</div>
+<script>
+  const graph = {"nodes":[{"name":"Submitted","color":"#6366f1","order":4},{"name":"No Response","color":"#9ca3af","order":1},{"name":"Denied","color":"#ef4444","order":2},{"name":"Interview #1","color":"#0ea5e9","order":5},{"name":"Interview #2","color":"#0284c7","order":6},{"name":"Interview #3","color":"#0369a1","order":7},{"name":"Passed on","color":"#a855f7","order":3},{"name":"Awaiting Response","color":"#f59e0b","order":0}],"links":[{"source":0,"target":2,"value":10},{"source":0,"target":1,"value":10},{"source":0,"target":3,"value":3},{"source":3,"target":6,"value":1},{"source":3,"target":4,"value":1},{"source":4,"target":5,"value":1},{"source":0,"target":7,"value":23}]};
+
+  function draw() {
+    const chart = document.getElementById("chart");
+    const width = chart.clientWidth || 960;
+    const height = Math.max(420, graph.nodes.length * 46);
+
+    d3.select("#chart").select("svg").remove();
+    const svg = d3.select("#chart").append("svg")
+      .attr("width", width)
+      .attr("height", height)
+      .attr("viewBox", [0, 0, width, height]);
+
+    const sankey = d3.sankey()
+      .nodeWidth(16)
+      .nodePadding(18)
+      .nodeSort((a, b) => a.order - b.order)
+      .extent([[8, 8], [width - 8, height - 8]]);
+
+    // d3-sankey mutates the graph, so clone it each redraw.
+    const { nodes, links } = sankey({
+      nodes: graph.nodes.map((d) => Object.assign({}, d)),
+      links: graph.links.map((d) => Object.assign({}, d)),
+    });
+
+    // Links
+    svg.append("g")
+      .selectAll("path")
+      .data(links)
+      .join("path")
+        .attr("class", "link")
+        .attr("d", d3.sankeyLinkHorizontal())
+        .attr("stroke", (d) => d.source.color)
+        .attr("stroke-width", (d) => Math.max(1, d.width))
+      .append("title")
+        .text((d) => d.source.name + " → " + d.target.name + ": " + d.value);
+
+    // Nodes
+    const node = svg.append("g")
+      .selectAll("g")
+      .data(nodes)
+      .join("g")
+        .attr("class", "node");
+
+    node.append("rect")
+      .attr("x", (d) => d.x0)
+      .attr("y", (d) => d.y0)
+      .attr("height", (d) => Math.max(1, d.y1 - d.y0))
+      .attr("width", (d) => d.x1 - d.x0)
+      .attr("fill", (d) => d.color)
+      .append("title")
+        .text((d) => d.name + ": " + d.value);
+
+    node.append("text")
+      .attr("x", (d) => (d.x0 < width / 2 ? d.x1 + 8 : d.x0 - 8))
+      .attr("y", (d) => (d.y1 + d.y0) / 2)
+      .attr("dy", "0.35em")
+      .attr("text-anchor", (d) => (d.x0 < width / 2 ? "start" : "end"))
+      .text((d) => d.name + " (" + d.value + ")");
+  }
+
+  draw();
+  window.addEventListener("resize", draw);
+</script>
+</body>
+</html>
